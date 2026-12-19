@@ -5,9 +5,9 @@ import Loader from './../Loader/Loader';
 import { useQuery } from 'react-query';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import 'swiper/css';
-import slider1 from './../../assets/images/Slider1.jpeg';
-import slider2 from './../../assets/images/Slider2.jpeg';
-import slider3 from './../../assets/images/Slider3.jpeg';
+import slider1 from './../../assets/images/slider-image-1.jpeg';
+import slider2 from './../../assets/images/slider-2.jpeg';
+import slider3 from './../../assets/images/banner-4.jpeg';
 import img2 from './../../assets/images/img2.jpeg';
 import img3 from './../../assets/images/img3.jpeg';
 
@@ -40,14 +40,14 @@ export default function Home() {
         {/* Main Swiper Hero */}
         <div className="lg:col-span-2 relative rounded-3xl overflow-hidden shadow-lg border border-slate-200/80 bg-slate-900 group">
           <Swiper
-            className="h-72 sm:h-96 w-full"
+            className="h-72 sm:h-96 lg:h-full lg:min-h-[420px] w-full"
             grabCursor={true}
             loop={true}
             autoplay={{ delay: 3500 }}
           >
-            <SwiperSlide className="relative">
+            <SwiperSlide className="relative !h-full">
               <img
-                className="w-full h-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-700"
+                className="absolute inset-0 w-full h-full object-cover object-right group-hover:scale-105 transition-transform duration-700"
                 src={slider1}
                 alt="Fresh Organic Produce"
               />
@@ -66,9 +66,9 @@ export default function Home() {
                 </a>
               </div>
             </SwiperSlide>
-            <SwiperSlide className="relative">
+            <SwiperSlide className="relative !h-full">
               <img
-                className="w-full h-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-700"
+                className="absolute inset-0 w-full h-full object-cover object-right group-hover:scale-105 transition-transform duration-700"
                 src={slider2}
                 alt="Healthy Snacks"
               />
@@ -87,9 +87,9 @@ export default function Home() {
                 </a>
               </div>
             </SwiperSlide>
-            <SwiperSlide className="relative">
+            <SwiperSlide className="relative !h-full">
               <img
-                className="w-full h-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-700"
+                className="absolute inset-0 w-full h-full object-cover object-right group-hover:scale-105 transition-transform duration-700"
                 src={slider3}
                 alt="Fresh Bakery"
               />
