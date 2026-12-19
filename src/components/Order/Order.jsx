@@ -1,101 +1,241 @@
 import axios from 'axios';
-import { Formik, useFormik } from 'formik'
-import React, { useContext, useState } from 'react'
+import { useFormik } from 'formik';
+import React, { useContext, useState } from 'react';
 import { Cartcontext } from './../context/Cartcontext';
 import toast from 'react-hot-toast';
-import { Navigate } from 'react-router-dom';
-import Cart from './../Cart/Cart';
+import { useNavigate } from 'react-router-dom';
 
 export default function Order() {
-    const { CartId, setNumOfCartItems } = useContext(Cartcontext)
-    const [PayMent, setPayMent] = useState()
-    function handelsubmit(value) {
-        console.log(value);
+  const { CartId, setNumOfCartItems, totalPrice } = useContext(Cartcontext);
+  const [paymentType, setPaymentType] = useState('cash');
+  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
 
-        if (PayMent == "cashhh") {
-            cashorder()
-        } else if (PayMent == "visa") {
-            visaorder()
-        }
+  async function handleOrderSubmit(values) {
+    setLoading(true);
+    if (paymentType === 'cash') {
+      await cashorder(values);
+    } else {
+      await visaorder(values);
     }
-    async function cashorder(value) {
-        console.log("cashhh");
-        try {
-            const res = await axios.post(`https://ecommerce.routemisr.com/api/v1/orders/${CartId}`, value, {
-                headers: {
-                    token: localStorage.getItem('token')
-                }
-            })
-            console.log(res);
-            if (res.data.status == "success") {
-                toast.success("Order Cash Success")
-                setNumOfCartItems(0)
-                Navigate("/Cart")
-            }
+    setLoading(false);
+  }
 
-        } catch (error) {
-            console.log(error, "errrorrro");
+  async function cashorder(values) {
+    try {
+      const res = await axios.post(
+        `https://ecommerce.routemisr.com/api/v1/orders/${CartId}`,
+        values,
+        {
+          headers: {
+            token: localStorage.getItem('token'),
+          },
         }
-
-
+      );
+      if (res.data.status === 'success') {
+        toast.success('Order placed successfully via Cash on Delivery!');
+        setNumOfCartItems(0);
+        navigate('/allorders');
+      }
+    } catch (error) {
+      console.error('Cash Order Error:', error);
+      toast.error('Failed to place order. Please try again.');
     }
-    async function visaorder(value) {
-        try {
-            const res = await axios.post(`https://ecommerce.routemisr.com/api/v1/orders/checkout-session/${CartId}?url=${window.location.origin}`, value, {
-                headers: {
-                    token: localStorage.getItem('token')
-                }
-            })
-            console.log(res);
-            window.open(res.data.session.url,'_blank')
+  }
 
-        } catch (error) {
-            console.log(error, "errrorrro");
+  async function visaorder(values) {
+    try {
+      const res = await axios.post(
+        `https://ecommerce.routemisr.com/api/v1/orders/checkout-session/${CartId}?url=${window.location.origin}`,
+        values,
+        {
+          headers: {
+            token: localStorage.getItem('token'),
+          },
         }
+      );
+      if (res.data.session?.url) {
+        toast.loading('Redirecting to secure Visa gateway...');
+        window.location.href = res.data.session.url;
+      }
+    } catch (error) {
+      console.error('Visa Order Error:', error);
+      toast.error('Failed to initialize payment gateway.');
     }
-    const formik = useFormik({
-        initialValues: {
-            shippingAddress: {
-                "details": "details",
-                "phone": "01010800921",
-                "city": "Cairo"
-            }
-        },
-        onSubmit: handelsubmit
+  }
 
+  const formik = useFormik({
+    initialValues: {
+      shippingAddress: {
+        details: '',
+        phone: '',
+        city: '',
+      },
+    },
+    onSubmit: handleOrderSubmit,
+  });
 
-    })
+  return (
+    <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-10 max-w-3xl">
+      {/* Header */}
+      <div className="text-center mb-8">
+        <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider bg-emerald-50 px-3 py-1 rounded-full border border-emerald-100">
+          Secure Checkout
+        </span>
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-2">
+          Shipping & Payment Details
+        </h1>
+        <p className="text-slate-500 text-xs sm:text-sm mt-1">
+          Please specify your delivery address and choose a payment method.
+        </p>
+      </div>
 
-    return <>
-        <div className="container">
-            <form onSubmit={formik.handleSubmit} className="max-w-md mx-auto py-6">
-                <div className="relative z-0 w-full mb-5 group">
-                    <input onChange={(e) => formik.setFieldValue('shippingAddress.details', e.target.value)} type="text" name="details" id="details" className="block py-2.5 px-0 w-full text-sm text-gray-900 bg-transparent border-0 border-b-2 border-gray-300 appearance-none dark:text-black dark:border-gray-600 dark:focus:border-blue-500 focus:outline-none focus:ring-0 focus:border-blue-600 peer" placeholder=" " required />
-                    <label htmlFor="details" className="peer-focus:font-medium absolute text-sm text-gray-500 dark:text-gray-400 duration-300 transform -translate-y-6 scale-75 top-3 -z-10 origin-[0] peer-focus:start-0 rtl:peer-focus:translate-x-1/4 rtl:peer-focus:left-auto peer-focus:text-blue-600 peer-focus:dark:text-blue-500 peer-placeholder-shown:scale-100 peer-placeholder-shown:translate-y-0 peer-focus:scale-75 peer-focus:-translate-y-6">Details</label>
+      <div className="bg-white border border-slate-200/80 rounded-3xl p-6 sm:p-10 shadow-sm space-y-8">
+        <form onSubmit={formik.handleSubmit} className="space-y-6">
+          {/* Shipping Address Section */}
+          <div className="space-y-4">
+            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-2">
+              <i className="fa-solid fa-location-dot text-emerald-600"></i>
+              <span>1. Delivery Address</span>
+            </h2>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* City Input */}
+              <div className="space-y-1.5 sm:col-span-1">
+                <label htmlFor="city" className="text-xs font-semibold text-slate-700">
+                  City / Governorate
+                </label>
+                <div className="relative">
+                  <i className="fa-solid fa-city absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                  <input
+                    type="text"
+                    id="city"
+                    required
+                    placeholder="e.g. Cairo"
+                    value={formik.values.shippingAddress.city}
+                    onChange={(e) => formik.setFieldValue('shippingAddress.city', e.target.value)}
+                    className="w-full pl-9 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition"
+                  />
                 </div>
+              </div>
 
-                <div className="relative z-0 w-full mb-5 group">
-                    <input onChange={(e) => formik.setFieldValue('shippingAddress.phone', e.target.value)} type='tel' name="phone" id="phone" className="block py-2.5 px-0 w-full text-sm text-gray-900 bg-transparent border-0 border-b-2 border-gray-300 appearance-none dark:text-black dark:border-gray-600 dark:focus:border-blue-500 focus:outline-none focus:ring-0 focus:border-blue-600 peer" placeholder=" " required />
-                    <label htmlFor="phone" className="peer-focus:font-medium absolute text-sm text-gray-500 dark:text-gray-400 duration-300 transform -translate-y-6 scale-75 top-3 -z-10 origin-[0] peer-focus:start-0 rtl:peer-focus:translate-x-1/4 peer-focus:text-blue-600 peer-focus:dark:text-blue-500 peer-placeholder-shown:scale-100 peer-placeholder-shown:translate-y-0 peer-focus:scale-75 peer-focus:-translate-y-6">phone</label>
+              {/* Phone Input */}
+              <div className="space-y-1.5 sm:col-span-1">
+                <label htmlFor="phone" className="text-xs font-semibold text-slate-700">
+                  Phone Number
+                </label>
+                <div className="relative">
+                  <i className="fa-solid fa-phone absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                  <input
+                    type="tel"
+                    id="phone"
+                    required
+                    placeholder="e.g. 01010800921"
+                    value={formik.values.shippingAddress.phone}
+                    onChange={(e) => formik.setFieldValue('shippingAddress.phone', e.target.value)}
+                    className="w-full pl-9 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition"
+                  />
                 </div>
+              </div>
 
-                <div className="relative z-0 w-full mb-5 group">
-                    <input onChange={(e) => formik.setFieldValue('shippingAddress.city', e.target.value)} type="text" name="city" id="city" className="block py-2.5 px-0 w-full text-sm text-gray-900 bg-transparent border-0 border-b-2 border-gray-300 appearance-none dark:text-black dark:border-gray-600 dark:focus:border-blue-500 focus:outline-none focus:ring-0 focus:border-blue-600 peer" placeholder=" " required />
-                    <label htmlFor="city" className="peer-focus:font-medium absolute text-sm text-gray-500 dark:text-gray-400 duration-300 transform -translate-y-6 scale-75 top-3 -z-10 origin-[0] peer-focus:start-0 rtl:peer-focus:translate-x-1/4 peer-focus:text-blue-600 peer-focus:dark:text-blue-500 peer-placeholder-shown:scale-100 peer-placeholder-shown:translate-y-0 peer-focus:scale-75 peer-focus:-translate-y-6">city</label>
+              {/* Address Details */}
+              <div className="space-y-1.5 sm:col-span-2">
+                <label htmlFor="details" className="text-xs font-semibold text-slate-700">
+                  Detailed Address (Building, Street, Apartment)
+                </label>
+                <div className="relative">
+                  <i className="fa-solid fa-house-chimney absolute left-3.5 top-3 text-slate-400 text-xs"></i>
+                  <textarea
+                    id="details"
+                    required
+                    rows={2}
+                    placeholder="e.g. 15 Gardenia St, Flat 402"
+                    value={formik.values.shippingAddress.details}
+                    onChange={(e) => formik.setFieldValue('shippingAddress.details', e.target.value)}
+                    className="w-full pl-9 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition resize-none"
+                  />
                 </div>
-                <div className="flex justify-center ">
-                    <button onClick={() => cashorder()}
-                        className="text-white mx-2  bg-gray-900  focus:ring-4 focus:outline-none focus:ring-green-300 font-medium rounded-lg text-sm px-4 py-2 transition-all duration-300 hover:scale-105 shadow-md">
-                        Cash order
-                    </button>
-                    <button
-                        onClick={() => visaorder()}
-                        className="text-white  mx-2  bg-gray-900  focus:ring-4 focus:outline-none focus:ring-green-300 font-medium rounded-lg text-sm px-4 py-2 transition-all duration-300 hover:scale-105 shadow-md">
-                        Visa order
-                    </button>
-                </div>
-            </form>
+              </div>
+            </div>
+          </div>
 
-        </div>
-    </>
+          {/* Payment Method Selector Cards */}
+          <div className="space-y-4 pt-2">
+            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2 border-b border-slate-100 pb-2">
+              <i className="fa-solid fa-credit-card text-emerald-600"></i>
+              <span>2. Payment Option</span>
+            </h2>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Cash Option Card */}
+              <div
+                onClick={() => setPaymentType('cash')}
+                className={`p-4 rounded-2xl border-2 transition-all cursor-pointer flex items-center gap-4 ${
+                  paymentType === 'cash'
+                    ? 'border-emerald-600 bg-emerald-50/50 shadow-2xs'
+                    : 'border-slate-200 bg-slate-50 hover:bg-white'
+                }`}
+              >
+                <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-lg ${
+                  paymentType === 'cash' ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'
+                }`}>
+                  <i className="fa-solid fa-hand-holding-dollar"></i>
+                </div>
+                <div>
+                  <h3 className="font-bold text-slate-900 text-sm">Cash on Delivery</h3>
+                  <p className="text-xs text-slate-500">Pay when order arrives at your door</p>
+                </div>
+              </div>
+
+              {/* Visa Option Card */}
+              <div
+                onClick={() => setPaymentType('visa')}
+                className={`p-4 rounded-2xl border-2 transition-all cursor-pointer flex items-center gap-4 ${
+                  paymentType === 'visa'
+                    ? 'border-emerald-600 bg-emerald-50/50 shadow-2xs'
+                    : 'border-slate-200 bg-slate-50 hover:bg-white'
+                }`}
+              >
+                <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-lg ${
+                  paymentType === 'visa' ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600'
+                }`}>
+                  <i className="fa-brands fa-cc-visa"></i>
+                </div>
+                <div>
+                  <h3 className="font-bold text-slate-900 text-sm">Online Credit / Visa</h3>
+                  <p className="text-xs text-slate-500">Fast & 100% encrypted checkout</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Total & Submit Button */}
+          <div className="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div>
+              <span className="text-xs text-slate-400 block font-medium">Order Total</span>
+              <span className="text-2xl font-black text-emerald-600">
+                EGP {totalPrice ? totalPrice.toLocaleString() : '0'}
+              </span>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white font-bold text-sm px-8 py-3.5 rounded-2xl shadow-md hover:shadow-emerald-200 transition-all duration-200 disabled:opacity-50"
+            >
+              {loading ? (
+                <span>Processing Order...</span>
+              ) : (
+                <>
+                  <span>Complete Purchase</span>
+                  <i className="fa-solid fa-check text-xs"></i>
+                </>
+              )}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
 }
+

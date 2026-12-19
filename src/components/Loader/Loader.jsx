@@ -1,9 +1,13 @@
-import React from 'react'
+import React from 'react';
 
 export default function Loader() {
   return (
-    <div className='bg-black opacity-50 h-screen position-fixed top-0 left-0 right-0 bottom-0 justify-center items-center flex'>
-      <div className="loader"></div>
+    <div className="fixed inset-0 z-50 bg-slate-900/20 backdrop-blur-xs flex flex-col items-center justify-center min-h-[300px] gap-3">
+      <div className="loader-spinner"></div>
+      <p className="text-xs font-semibold text-emerald-700 bg-white/90 px-3 py-1 rounded-full shadow-xs border border-emerald-100 animate-pulse">
+        Loading...
+      </p>
     </div>
-  )
+  );
 }
+

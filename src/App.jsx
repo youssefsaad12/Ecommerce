@@ -13,7 +13,7 @@ import AuthcontextProvider from "./components/context/Authcontext";
 import Guard from "./components/Guard/Guard";
 import Guard2 from "./components/Guard2/Gurad2";
 import { QueryClient, QueryClientProvider } from "react-query";
-import ProductDetails from "./components/productDetails/productDetails";
+import ProductDetails from "./components/productDetails/ProductDetails";
 import CartcontextProvider from "./components/context/Cartcontext";
 import { Toaster } from "react-hot-toast";
 import Wishlist from "./components/Wishlist/Wishlist";
@@ -29,13 +29,15 @@ const queryClient = new QueryClient()
 const routers = createHashRouter([
     {
         path: '', element: <Layout />, children: [
-            { index: true, element: <Guard><Home /></Guard> },
+            // public: anyone can browse the shop
+            { index: true, element: <Home /> },
+            { path: 'Product', element: <Product /> },
+            { path: 'Categories', element: <Categories /> },
+            { path: 'details/:id', element: <ProductDetails /> },
+            { path: 'brands', element: <Brands /> },
+            // need an account
             { path: 'Cart', element: <Guard><Cart /></Guard> },
-            { path: 'Product', element: <Guard><Product /></Guard> },
-            { path: 'Categories', element: <Guard><Categories /></Guard> },
-            { path: 'details/:id', element: <Guard><ProductDetails /></Guard> },
             { path: 'Wishlist', element: <Guard><Wishlist /></Guard> },
-            { path: 'brands', element: <Guard><Brands /></Guard> },
             { path: 'allorders', element: <Guard><AllOrders /></Guard> },
             { path: 'Order', element: <Guard><Order /></Guard> },
             { path: 'Login', element: <Guard2><Login /></Guard2> },

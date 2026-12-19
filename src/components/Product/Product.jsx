@@ -1,95 +1,82 @@
-import React, { useContext, useEffect } from 'react'
-
+import React, { useContext, useEffect, useState } from 'react';
 import Loader from './../Loader/Loader';
 import { Lastcontext } from '../context/Lastcontext';
-import { Link } from 'react-router-dom';
-import { Cartcontext } from '../context/Cartcontext';
+import Productcard from '../Productcard/Productcard';
 
 export default function Product() {
   const { getProduct, allProducts } = useContext(Lastcontext);
-const { addToCart, addToWishList, checkedWish } = useContext(Cartcontext)
+  const [searchTerm, setSearchTerm] = useState('');
 
   useEffect(() => {
-    getProduct()
-  }, [])
-  return <>
-    <div className="container mx-auto px-4 py-10">
-      <h2 className="text-3xl font-bold text-gray-800 light:text-white text-center mb-8">
-        Products
-      </h2>
+    getProduct();
+  }, []);
 
-      {allProducts ? (
-        <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-          {allProducts.map((item) => (
-            <div className="bg-white border border-gray-200 rounded-xl shadow-md hover:shadow-2xl transition-all duration-300 hover:scale-[1.01] p-4 m-3">
-              <Link to={`/details/${item._id}`} className="block">
-                {/* Product Image */}
-                <div className="relative overflow-hidden rounded-xl">
-                  <img
-                    className="rounded-xl w-full h-60  object-cover transition-transform duration-300 hover:scale-105"
-                    src={item.imageCover}
-                    alt="product image"
-                  />
-                </div>
+  const filteredProducts = allProducts?.filter((item) =>
+    item.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    item.category?.name?.toLowerCase().includes(searchTerm.toLowerCase())
+  ) || [];
 
-                {/* Product Info */}
-                <div className="px-4 pt-3 pb-2">
-                  <h5 className="text-xl font-semibold text-gray-900 truncate">{item.category.name}</h5>
-                  
+  return (
+    <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      {/* Header Banner */}
+      <div className="bg-white border border-slate-200/80 rounded-3xl p-6 sm:p-8 shadow-xs flex flex-col md:flex-row items-center justify-between gap-6">
+        <div>
+          <span className="text-xs font-bold text-emerald-600 uppercase tracking-wider bg-emerald-50 px-3 py-1 rounded-full border border-emerald-100">
+            Store Catalog
+          </span>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mt-2">
+            All Products
+          </h1>
+          <p className="text-slate-500 text-xs sm:text-sm mt-1">
+            Browse our complete selection of fresh produce, organic items, and groceries.
+          </p>
+        </div>
 
-                  {/* Rating Section */}
-                  <div className="flex items-center mt-2">
-                    <div className="flex space-x-1">
-                      {
-                        <svg
-                          
-                          className="w-4 h-4 text-yellow-400 drop-shadow-sm"
-                          fill="currentColor"
-                          viewBox="0 0 22 20"
-                        >
-                          <path d="M20.924 7.625a1.523 1.523 0 0 0-1.238-1.044l-5.051-.734-2.259-4.577a1.534 1.534 0 0 0-2.752 0L7.365 5.847l-5.051.734A1.535 1.535 0 0 0 1.463 9.2l3.656 3.563-.863 5.031a1.532 1.532 0 0 0 2.226 1.616L11 17.033l4.518 2.375a1.534 1.534 0 0 0 2.226-1.617l-.863-5.03L20.537 9.2a1.523 1.523 0 0 0 .387-1.575Z" />
-                        </svg>
-                      }
-                    </div>
-                    <span className="bg-green-100 text-green-800 text-xs font-semibold px-2.5 py-0.5 rounded-md ml-3">
-                      {item.ratingsAverage}
-                    </span>
-                  </div>
-                </div>
-              </Link>
+        {/* Search input */}
+        <div className="relative w-full md:w-80">
+          <i className="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+          <input
+            type="text"
+            placeholder="Search by product or category..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition"
+          />
+          {searchTerm && (
+            <button
+              onClick={() => setSearchTerm('')}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs"
+            >
+              <i className="fa-solid fa-xmark"></i>
+            </button>
+          )}
+        </div>
+      </div>
 
-              {/* Price & Actions */}
-              <div className="flex items-center justify-between px-4 pb-2">
-                <span className="text-lg font-bold text-green-500">{item.price} EGP</span>
-                <div className="flex items-center space-x-3">
-                  {/* Wishlist Icon */}
-                  <i
-                    onClick={() => {
-                      addToWishList(item._id);
-                      setClass(redColor);
-                    }}
-                    className={`fa-solid fa-heart cursor-pointer text-2xl  transition-transform duration-300 hover:scale-110 hover:text-red-600`}
-                  ></i>
-
-
-                  {/* Add to Cart Button */}
-                  <button
-                    onClick={() => {
-                      addToCart(item._id);
-                    }}
-                    className="text-white bg-green-600 hover:bg-green-700 focus:ring-4 focus:outline-none focus:ring-green-300 font-medium rounded-lg text-sm px-4 py-2 transition-all duration-300 hover:scale-105 shadow-md"
-                  >
-                    Add to Cart
-                  </button>
-                </div>
-              </div>
-            </div>
+      {/* Grid Content */}
+      {!allProducts ? (
+        <Loader />
+      ) : filteredProducts.length > 0 ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+          {filteredProducts.map((item) => (
+            <Productcard product={item} key={item._id} />
           ))}
-
         </div>
       ) : (
-        <Loader />
+        <div className="bg-white border border-slate-200 rounded-3xl p-12 text-center max-w-md mx-auto my-8">
+          <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-3 text-slate-400 text-2xl">
+            <i className="fa-solid fa-magnifying-glass"></i>
+          </div>
+          <h3 className="font-bold text-slate-800 text-lg mb-1">No Matching Products</h3>
+          <p className="text-slate-500 text-xs mb-4">We couldn't find any products matching "{searchTerm}".</p>
+          <button
+            onClick={() => setSearchTerm('')}
+            className="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-semibold hover:bg-emerald-700 transition"
+          >
+            Clear Search Filter
+          </button>
+        </div>
       )}
     </div>
-  </>
-}
+  );
+}

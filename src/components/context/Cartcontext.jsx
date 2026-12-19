@@ -14,7 +14,43 @@ export default function CartcontextProvider({ children }) {
   const [checkedWish, setcheckedWish] = useState()
   // const [numOfWishItems, setnumOfWishItems] = useState()
   const [WishItems, setWishItems] = useState([])
+
+  // Guests can browse freely. Actions that need an account send them to sign in,
+  // remember where they were and what they tried to do, and finish it after login.
+  function requireAuth(action) {
+    if (localStorage.getItem('token')) return true
+    const here = window.location.hash.replace(/^#/, '') || '/'
+    sessionStorage.setItem('redirectAfterLogin', here)
+    if (action) sessionStorage.setItem('pendingAction', JSON.stringify(action))
+    toast('Please sign in or create an account to continue', { icon: '🔒' })
+    window.location.hash = '#/Login'
+    return false
+  }
+
+  // Runs the action a guest tried before signing in (called once a token exists)
+  async function runPendingAction() {
+    const raw = sessionStorage.getItem('pendingAction')
+    if (!raw) return
+    sessionStorage.removeItem('pendingAction')
+    try {
+      const { type, id } = JSON.parse(raw)
+      if (type === 'cart') await addToCart(id)
+      if (type === 'wish') { await addToWishList(id); await displayWish() }
+    } catch { /* ignore a malformed entry */ }
+  }
+
+  function resetUserData() {
+    SetCartItems([])
+    SettotalPrice(0)
+    setNumOfCartItems(0)
+    setWishItems([])
+    setcheckedWish([])
+    setCartId(undefined)
+    setUserId(undefined)
+  }
+
   async function addToCart(productId) {
+    if (!requireAuth({ type: 'cart', id: productId })) return
     try {
       const res = await axios.post("https://ecommerce.routemisr.com/api/v1/cart", { productId }, {
         headers: {
@@ -108,6 +144,7 @@ export default function CartcontextProvider({ children }) {
 
   }
   async function addToWishList(productId) {
+    if (!requireAuth({ type: 'wish', id: productId })) return false
     try {
       const res = await axios.post("https://ecommerce.routemisr.com/api/v1/wishlist", { productId }, {
         headers: {
@@ -175,7 +212,7 @@ export default function CartcontextProvider({ children }) {
 
 
   return <>
-    <Cartcontext.Provider value={{ addToCart, userId,CartId, numOfCartItems, deleteWish, WishItems, checkedWish, setNumOfCartItems, displayWish, getSub, getCardItem, addToWishList, allCartitems, updateCardItem, totalPrice, deleteCardItem }}>{children}</Cartcontext.Provider>
+    <Cartcontext.Provider value={{ addToCart, requireAuth, runPendingAction, resetUserData, userId,CartId, numOfCartItems, deleteWish, WishItems, checkedWish, setNumOfCartItems, displayWish, getSub, getCardItem, addToWishList, allCartitems, updateCardItem, totalPrice, deleteCardItem }}>{children}</Cartcontext.Provider>
 
   </>
 
